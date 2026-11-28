@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+node_modules/
+datos-reales/
+originales/
+*.pdf
+*.xlsx
+*.csv
+*.zip

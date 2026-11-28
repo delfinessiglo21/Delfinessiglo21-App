@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Delfines · Resultados</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: herramienta de entrenador, clara y deportiva, sin adornos
+   IDEA: el marcador electrónico de la piscina: calles, tiempos grandes, verde lima del club
+   PICTURE: la propia herramienta (panel, fichas, tabla) es la imagen; banda negra tipo marcador arriba
+   COLOUR and TYPE: negro + blanco + verde lima del logo; Barlow Condensed para cifras y títulos, Barlow para texto
+   LAYOUT: barra superior con pestañas, contenido hasta 1240px, tarjetas en rejilla que se apilan en móvil */
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f2,#0f110c);--card:light-dark(#fff,#191c14);--ink:light-dark(#111,#eef0e8);--mute:light-dark(#5d6156,#a3a898);--line:light-dark(#dfe2d6,#2c3024);--lime:#c4e000;--limeInk:light-dark(#4f5c00,#d6f03a);--bad:light-dark(#b3261e,#ff8a80);--board:#0c0d0a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h2{font-size:32px;text-wrap:balance}h3{font-size:21px;margin-bottom:10px}
+header{background:var(--board);color:#fff;padding:14px max(4vw,16px) 0}
+.brand{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand h1{font-size:28px;letter-spacing:.01em}.brand span{color:var(--lime)}
+.brand small{color:#b9bdb0;font-size:14px}
+nav{display:flex;gap:4px;margin-top:12px;overflow-x:auto}
+nav a{flex:none;color:#d8dbcf;text-decoration:none;padding:10px 16px;border-radius:8px 8px 0 0;font-weight:600;min-height:44px}
+nav a.on{background:var(--bg);color:var(--ink)}
+nav a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+main{max-width:1240px;margin:0 auto;padding:clamp(18px,3vw,36px) max(4vw,16px) 40px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));margin:18px 0}
+.kpi{background:var(--board);color:#fff;border-radius:12px;padding:14px 16px}
+.kpi .num{font-size:clamp(34px,5vw,46px);color:var(--lime)}.kpi div:last-child{color:#c9ccc0;font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+label{display:grid;gap:4px;font-size:14px;color:var(--mute);font-weight:500}
+input,select,button{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 12px}
+input[type=number]{width:90px}
+button{cursor:pointer;font-weight:600}
+.pri{background:var(--lime);color:#111;border-color:var(--lime)}
+.chip{background:transparent}.chip.on{background:var(--ink);color:var(--bg)}
+.bar{display:grid;grid-template-columns:minmax(0,9em) 1fr 3em;gap:10px;align-items:center;margin:7px 0;font-size:15px}
+.bar i{display:block;height:14px;border-radius:7px;background:var(--lime)}.bar i.over{background:var(--bad)}
+.bar b{text-align:right;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--line);margin:1px 2px;white-space:nowrap}
+.tag.pb{background:var(--lime);color:#111}.tag.dup{background:var(--bad);color:#fff}.tag.new{background:#2f6fde;color:#fff}
+.med{font-weight:700}.g{color:#a07c00}.s{color:#7a7f86}.b{color:#9a5a2a}
+.swim{cursor:pointer;text-align:left;display:block;width:100%;padding:16px}
+.swim .num{font-size:26px}.swim p{margin:4px 0 0;color:var(--mute);font-size:14px}
+.muted{color:var(--mute)}.note{font-size:13px;color:var(--mute)}
+.empty{padding:26px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:12px}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:28px;text-align:center;background:var(--card)}
+.drop.hover{border-color:var(--lime)}
+.fig{position:relative;height:120px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.scroll{overflow-x:auto}
+section[hidden]{display:none}
+.msg{padding:12px 14px;border-radius:10px;background:var(--line);margin:12px 0}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.bar i{transition:width .5s ease}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand"><img src="assets/logo-delfines.png" alt="Delfines Siglo XXI" style="width:72px;height:auto;order:3;margin-left:auto"><h1>Delfines <span>Siglo XXI</span></h1><small>Resultados y estadísticas · prototipo</small></div>
+  <nav id="nav">
+    <a href="#panel">Panel</a><a href="#nadadores">Nadadores</a><a href="#resultados">Resultados</a><a href="#cargar">Cargar acta</a>
+  </nav>
+</header>
+<main>
+<section id="v-panel">
+  <h2 id="p-title">Panel del entrenador</h2>
+  <div class="kpis" id="kpis"></div>
+  <div class="grid">
+    <div class="card">
+      <h3>Carga competitiva</h3>
+      <div class="row" style="margin-bottom:10px">
+        <label>Últimos días<input type="number" id="c-dias" value="30" min="1"></label>
+        <label>Hasta<input type="date" id="c-ref"></label>
+        <label>Aviso desde<input type="number" id="c-max" value="6" min="1"></label>
+      </div>
+      <div id="carga"></div>
+      <p class="note">Pruebas nadadas (eliminatorias y finales) en el periodo. En rojo, quien supera el aviso.</p>
+    </div>
+    <div class="card"><h3>Finalistas</h3><div id="finalistas"></div></div>
+    <div class="card"><h3>Mejores actuaciones por puntos</h3><div id="top"></div></div>
+    <div class="card"><h3>Medallero</h3><div id="medallero"></div></div>
+  </div>
+</section>
+
+<section id="v-nadadores" hidden>
+  <div id="sw-list"></div>
+  <div id="sw-detail"></div>
+</section>
+
+<section id="v-resultados" hidden>
+  <h2>Buscar resultados</h2>
+  <div class="row" style="margin:14px 0 8px" id="presets">
+    <button class="chip" data-p="final">Han llegado a final</button>
+    <button class="chip" data-p="oro">Medallas de oro</button>
+    <button class="chip" data-p="med">Cualquier medalla</button>
+    <button class="chip" data-p="pb">Solo mejores marcas</button>
+    <button class="chip" data-p="">Quitar filtros</button>
+  </div>
+  <div class="row" id="filters">
+    <label>Nadador<select id="f-sw"></select></label>
+    <label>Estilo<select id="f-est"></select></label>
+    <label>Distancia<select id="f-dist"></select></label>
+    <label>Fase<select id="f-fase"><option value="">Todas</option><option value="final">Solo finales</option><option value="elim">Solo eliminatorias</option></select></label>
+    <label>Medalla<select id="f-med"><option value="">Todas</option><option value="any">Con medalla</option><option value="1">Oro</option><option value="2">Plata</option><option value="3">Bronce</option></select></label>
+    <label>Desde<input type="date" id="f-from"></label>
+    <label>Hasta<input type="date" id="f-to"></label>
+    <label style="align-self:end"><span>&nbsp;</span><span><input type="checkbox" id="f-pb" style="min-height:auto;width:20px;height:20px;vertical-align:middle"> Solo mejores marcas</span></label>
+  </div>
+  <div class="row" style="justify-content:space-between;margin:14px 0 6px">
+    <strong id="r-count"></strong>
+    <button id="r-copy">Copiar como CSV</button>
+  </div>
+  <div id="r-table"></div>
+</section>
+
+<section id="v-cargar" hidden>
+  <h2>Cargar acta de resultados</h2>
+  <p class="muted">Sube el PDF que publica la federación (generado con Splash Meet Manager). La app se queda con los nadadores del club y te deja revisarlo antes de guardar.</p>
+  <div class="row" style="margin:12px 0">
+    <label>Nombre del club en las actas<input id="u-club" value="Delfines Siglo XXI"></label>
+    <label>Medallas en esta competición<select id="u-med"><option value="final">Puestos 1-3 de la final</option><option value="no">No da medallas</option></select></label>
+  </div>
+  <div class="drop" id="drop">
+    <p><strong>Arrastra aquí el PDF</strong> o elígelo</p>
+    <input type="file" id="u-file" accept="application/pdf">
+  </div>
+  <div id="u-out"></div>
+</section>
+<p class="note" style="margin-top:28px">Prototipo: los datos se guardan solo en este navegador. La versión definitiva los guardará en la base de datos del club. DATOS FICTICIOS: identidades, marcas, fechas, clases, puestos y puntos son solo ejemplos de prueba.
+  <button id="reset" style="min-height:36px;padding:4px 10px;font-size:14px;margin-left:6px">Restaurar datos de ejemplo</button></p>
+</main>
+<script>
+{
+// Lector de actas de Splash Meet Manager (PDF -> resultados individuales)
+function pageToLines(items){
+  const rows=[];
+  for(const it of items){
+    if(!it.str||!it.str.trim()) continue;
+    const x=it.transform[4], y=it.transform[5], w=it.width||0;
+    let r=rows.find(r=>Math.abs(r.y-y)<2.5);
+    if(!r){r={y,items:[]};rows.push(r)}
+    r.items.push({x,w,s:it.str});
+  }
+  rows.sort((a,b)=>b.y-a.y);
+  return rows.map(r=>{
+    r.items.sort((a,b)=>a.x-b.x);
+    let out='',end=null;
+    for(const t of r.items){
+      if(end!==null){const gap=t.x-end; out+=gap>5?'   ':gap>0.8?' ':'';}
+      out+=t.s; end=t.x+t.w;
+    }
+    return out;
+  });
+}
+function parseSplash(lines){
+  const evRe=/^\s*Prueba (\d+)\s{2,}(Masc\.|Fem\.|Mixto)\s*,\s*(.+?)(\s{2,}|$)/;
+  const phRe=/Resultados( Prelim| Final)?\s*$/;
+  const seRe=/Sessi.\s*-\s*\S+\s+(\d{2}\/\d{2}\/\d{4})/;
+  const U="A-ZÁÉÍÓÚÑÜÇÀÈÒÏ'\\-\\. ";
+  const stRe=new RegExp("^\\s*(\\d+\\.|DSQ|DNS|DNF|WDR|NP)?\\s*([^\\s,\\d][^,\\d]*?),\\s+(["+U+"]+?)(\\s{2,}|$|S[BM]?\\d)");
+  const rowRe=new RegExp("^\\s*(\\d+\\.|DSQ|DNS|DNF|WDR|NP)?\\s*([^,\\d]+?),\\s+(["+U+"]+?)\\s*(S[BM]?\\d+)?\\s*(\\d{2})\\s+(\\S.*?)(?:\\s{2,}((?:\\d+:)?\\d{1,2}\\.\\d{2}))?(?:\\s+(\\d+))?\\s*$");
+  const meta={nombre:(lines.find(l=>l.trim())||'').trim(),piscina:''};
+  const pm=lines.join('\n').match(/Piscina de (25|50) ?m/); if(pm) meta.piscina=pm[1]+'m';
+  const out=[];let ev=null,fecha='',fase='',last='',relay=false,grp='';
+  for(let i=0;i<lines.length;i++){
+    const ln=lines[i];let m;
+    if(m=ln.match(seRe)) fecha=m[1];
+    if(m=ln.match(evRe)){ev=[m[1],m[2],m[3].trim()];relay=/ x /.test(m[3]);grp=''}
+    if(m=ln.match(phRe)) fase=m[1]===' Prelim'?'Eliminatoria':m[1]===' Final'?'Final':'Final directa';
+    if(/^\s*Final [A-Z]\s*$/.test(ln)) grp=ln.trim();
+    if(!ev||relay||!stRe.test(ln)||ln.split(',')[0].includes(':')) continue;
+    let rec=ln;
+    if(!rowRe.test(rec)&&i+1<lines.length){rec=ln.trimEnd()+'   '+lines[i+1].trim();i++}
+    if(!(m=rec.match(rowRe))) continue;
+    let puesto='',estado='OK';
+    if(m[1]&&m[1].endsWith('.')){last=m[1].slice(0,-1);puesto=last}
+    else if(m[1]) estado=m[1]; else puesto=last;
+    const sp=ev[2].indexOf(' ');
+    out.push({fecha,prueba:+ev[0],sexo:ev[1].replace('.',''),distancia:ev[2].slice(0,sp),estilo:ev[2].slice(sp+1),
+      fase:fase==='Final'&&grp?'Final '+grp.slice(-1):fase,puesto:puesto?+puesto:null,estado,
+      nombre:m[2].trim(),apellidos:m[3].trim(),clase:m[4]||'',anio:m[5],club:m[6].trim(),tiempo:m[7]||'',puntos:m[8]?+m[8]:null});
+  }
+  return {meta,rows:out};
+}
+if(typeof module!=='undefined') module.exports={pageToLines,parseSplash};
+
+const SEED={"meta":{"nombre":"Competición FICTICIA de demostración · sin resultados del club","piscina":"50m"},"rows":[{"fecha":"17/01/2026","prueba":1,"sexo":"Masc","distancia":"50m","estilo":"Libre","fase":"Eliminatoria","puesto":1,"estado":"OK","nombre":"Ejemplo","apellidos":"FICTICIO A","clase":"S14","anio":"00","club":"Club Delfines Siglo XXI","tiempo":"40.00","puntos":100},{"fecha":"17/01/2026","prueba":1,"sexo":"Masc","distancia":"50m","estilo":"Libre","fase":"Final A","puesto":1,"estado":"OK","nombre":"Ejemplo","apellidos":"FICTICIO A","clase":"S14","anio":"00","club":"Club Delfines Siglo XXI","tiempo":"39.00","puntos":101},{"fecha":"17/01/2026","prueba":1,"sexo":"Masc","distancia":"50m","estilo":"Libre","fase":"Eliminatoria","puesto":2,"estado":"OK","nombre":"Ejemplo","apellidos":"FICTICIO B","clase":"S14","anio":"00","club":"Club Delfines Siglo XXI","tiempo":"45.00","puntos":90},{"fecha":"17/01/2026","prueba":1,"sexo":"Masc","distancia":"50m","estilo":"Libre","fase":"Final A","puesto":2,"estado":"OK","nombre":"Ejemplo","apellidos":"FICTICIO B","clase":"S14","anio":"00","club":"Club Delfines Siglo XXI","tiempo":"44.00","puntos":91},{"fecha":"17/01/2026","prueba":1,"sexo":"Masc","distancia":"50m","estilo":"Libre","fase":"Eliminatoria","puesto":3,"estado":"OK","nombre":"Ejemplo","apellidos":"FICTICIO C","clase":"S14","anio":"00","club":"Club Delfines Siglo XXI","tiempo":"50.00","puntos":80},{"fecha":"17/01/2026","prueba":1,"sexo":"Masc","distancia":"50m","estilo":"Libre","fase":"Final A","puesto":3,"estado":"OK","nombre":"Ejemplo","apellidos":"FICTICIO C","clase":"S14","anio":"00","club":"Club Delfines Siglo XXI","tiempo":"49.00","puntos":81}]};
+const KEY='delfines-demo-ficticia-v1';
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const iso=d=>{const [a,b,c]=d.split('/');return `${c}-${b}-${a}`};
+const fmtD=s=>{const [y,m,d]=s.split('-');return `${d}/${m}/${y}`};
+const secs=t=>{if(!t)return Infinity;const p=t.split(':');return p.length>1?(+p[0])*60+(+p[1]):+p[0]};
+const swKey=r=>`${r.apellidos}|${r.nombre}|${r.anio}`;
+const swName=r=>`${r.nombre} ${r.apellidos.split(' ').map(w=>w[0]+w.slice(1).toLowerCase()).join(' ')}`;
+const isFinal=f=>/^Final/.test(f);
+const MED=['','Oro','Plata','Bronce'];
+
+function fromSeed(){
+  const comp={id:'c1',nombre:SEED.meta.nombre,piscina:SEED.meta.piscina,medallas:'final'};
+  return {comps:[comp],res:SEED.rows.map(r=>({...r,fecha:iso(r.fecha),comp:'c1'}))};
+}
+let DB;
+try{DB=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!DB||!DB.res) DB=fromSeed();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}};
+const comp=id=>DB.comps.find(c=>c.id===id)||{};
+const medal=r=>{const c=comp(r.comp);return c.medallas==='final'&&r.estado==='OK'&&(r.fase==='Final'||r.fase==='Final A'||r.fase==='Final directa')&&r.puesto>=1&&r.puesto<=3?r.puesto:0};
+const evKey=r=>`${r.distancia} ${r.estilo}|${comp(r.comp).piscina||''}`;
+const swum=r=>r.estado==='OK'||r.estado==='DSQ';
+
+function pbSet(){ // índice de resultados que son mejor marca del nadador en esa prueba y piscina
+  const best={};
+  DB.res.forEach((r,i)=>{if(r.estado!=='OK')return;const k=swKey(r)+'#'+evKey(r);if(!best[k]||secs(r.tiempo)<secs(DB.res[best[k]].tiempo))best[k]=i});
+  return new Set(Object.values(best));
+}
+function swimmers(){
+  const m={};
+  for(const r of DB.res){const k=swKey(r);(m[k]=m[k]||{k,name:swName(r),anio:r.anio,sexo:r.sexo,clases:new Set(),res:[]});m[k].clases.add(r.clase);m[k].res.push(r)}
+  return Object.values(m).sort((a,b)=>a.name.localeCompare(b.name));
+}
+const medTag=p=>p?`<span class="med ${'xgsb'[p]}">${MED[p]}</span>`:'';
+const stateTxt=r=>({OK:'',DSQ:'Descalificado',WDR:'Retirado',NP:'No presentado',DNS:'No sale',DNF:'No acaba'})[r.estado]??r.estado;
+const lastDate=()=>DB.res.reduce((a,r)=>r.fecha>a?r.fecha:a,'');
+
+/* ---------- Panel ---------- */
+function renderPanel(){
+  const S=swimmers(),res=DB.res;
+  const finals=res.filter(r=>isFinal(r.fase)&&r.estado==='OK');
+  const meds=res.filter(medal);
+  const k=[[S.length,'nadadores'],[DB.comps.length,'competiciones'],[res.filter(swum).length,'pruebas nadadas'],[finals.length,'finales nadadas'],[meds.length,'medallas']];
+  $('kpis').innerHTML=k.map(([n,t])=>`<div class="kpi"><div class="num">${n}</div><div>${t}</div></div>`).join('');
+  if(!$('c-ref').value) $('c-ref').value=lastDate();
+  renderCarga();
+  const fz={};finals.forEach(r=>{const k=swKey(r);(fz[k]=fz[k]||{n:swName(r),l:[]}).l.push(`${r.distancia} ${r.estilo.toLowerCase()} (${r.puesto}.º)`)});
+  $('finalistas').innerHTML=Object.values(fz).length?`<table class="stack"><thead><tr><th>Nadador</th><th>Finales</th></tr></thead><tbody>${Object.values(fz).map(f=>`<tr><td><strong>${esc(f.n)}</strong></td><td>${f.l.map(esc).join('<br>')}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Nadie ha llegado a una final todavía.</div>';
+  const top=res.filter(r=>r.puntos).sort((a,b)=>b.puntos-a.puntos).slice(0,6);
+  $('top').innerHTML=`<table class="stack"><thead><tr><th>Nadador</th><th>Prueba</th><th class="r">Tiempo</th><th class="r">Puntos</th></tr></thead><tbody>${top.map(r=>`<tr><td>${esc(swName(r))}</td><td>${esc(r.distancia+' '+r.estilo)} <span class="tag">${esc(r.clase)}</span></td><td class="r">${esc(r.tiempo)}</td><td class="r"><strong>${esc(r.puntos)}</strong></td></tr>`).join('')}</tbody></table>`;
+  const mt={};meds.forEach(r=>{const k=swKey(r);(mt[k]=mt[k]||{n:swName(r),c:[0,0,0,0]}).c[medal(r)]++});
+  const ml=Object.values(mt).sort((a,b)=>b.c[1]-a.c[1]||b.c[2]-a.c[2]||b.c[3]-a.c[3]);
+  $('medallero').innerHTML=ml.length?`<table><thead><tr><th>Nadador</th><th class="r g">Oro</th><th class="r s">Plata</th><th class="r b">Bronce</th></tr></thead><tbody>${ml.map(m=>`<tr><td>${esc(m.n)}</td><td class="r">${m.c[1]}</td><td class="r">${m.c[2]}</td><td class="r">${m.c[3]}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Aún no hay medallas registradas. En Barcelona el mejor puesto en final fue un 5.º (Fátima, 200 mariposa).</div>';
+}
+function renderCarga(){
+  const days=+$('c-dias').value||30,ref=$('c-ref').value||lastDate(),max=+$('c-max').value||6;
+  const from=new Date(ref);from.setDate(from.getDate()-days+1);const f=from.toISOString().slice(0,10);
+  const rows=swimmers().map(s=>{const l=s.res.filter(r=>swum(r)&&r.fecha>=f&&r.fecha<=ref);return {n:s.name,p:l.length,c:new Set(l.map(r=>r.comp)).size}}).sort((a,b)=>b.p-a.p);
+  const top=Math.max(max,...rows.map(r=>r.p),1);
+  $('carga').innerHTML=rows.map(r=>`<div class="bar"><span>${esc(r.n)}<br><span class="note">${r.c} competición${r.c===1?'':'es'}</span></span><i class="${r.p>max?'over':''}" style="width:${(r.p/top*100).toFixed(1)}%"></i><b>${r.p}</b></div>`).join('');
+}
+['c-dias','c-ref','c-max'].forEach(id=>$(id).addEventListener('input',renderCarga));
+
+/* ---------- Nadadores ---------- */
+let curSw=null;
+function renderSwimmers(){
+  const S=swimmers(),pbs=pbSet();
+  if(curSw){const s=S.find(x=>x.k===curSw);if(s)return renderDetail(s,pbs);curSw=null}
+  $('sw-detail').innerHTML='';
+  $('sw-list').innerHTML=`<h2>Nadadores</h2><p class="muted">Pulsa en un nadador para ver su ficha, marcas personales y evolución.</p><div class="grid">${S.map(s=>{
+    const fin=s.res.filter(r=>isFinal(r.fase)&&r.estado==='OK').length,best=Math.max(0,...s.res.map(r=>r.puntos||0)),m=s.res.filter(medal).length;
+    return `<button class="card swim" data-k="${esc(s.k)}"><div class="num">${esc(s.name)}</div><p>${esc([...s.clases].filter(Boolean).join(' · '))} · ${s.sexo==='Fem'?'nacida':'nacido'} en ${+s.anio>40?'19':'20'}${esc(s.anio)}</p><p>${s.res.filter(swum).length} pruebas · ${fin} finales · ${m} medallas · mejor ${best} pts</p></button>`}).join('')}</div>`;
+  $('sw-list').querySelectorAll('.swim').forEach(b=>b.onclick=()=>{curSw=b.dataset.k;renderSwimmers();scrollTo(0,0)});
+}
+function renderDetail(s,pbs){
+  $('sw-list').innerHTML='';
+  const groups={};s.res.forEach(r=>{(groups[evKey(r)]=groups[evKey(r)]||[]).push(r)});
+  const pbRows=Object.entries(groups).map(([k,l])=>{const ok=l.filter(r=>r.estado==='OK').sort((a,b)=>secs(a.tiempo)-secs(b.tiempo));return {k,best:ok[0],n:l.filter(swum).length,l}}).filter(g=>g.best).sort((a,b)=>a.k.localeCompare(b.k));
+  $('sw-detail').innerHTML=`<button id="back">← Todos los nadadores</button>
+  <h2 style="margin:14px 0 4px">${esc(s.name)}</h2><p class="muted">${esc([...s.clases].filter(Boolean).join(' · '))} · ${s.res.filter(swum).length} pruebas nadadas en ${new Set(s.res.map(r=>r.comp)).size} competición(es)</p>
+  <div class="grid" style="margin-top:14px">
+   <div class="card"><h3>Mejores marcas</h3><table class="stack"><thead><tr><th>Prueba</th><th>Piscina</th><th class="r">Tiempo</th><th class="r">Puntos</th><th>Fecha</th></tr></thead><tbody>${pbRows.map(g=>`<tr><td><strong>${esc(g.k.split('|')[0])}</strong></td><td>${esc(g.k.split('|')[1])}</td><td class="r"><strong>${esc(g.best.tiempo)}</strong></td><td class="r">${esc(g.best.puntos??'')}</td><td>${esc(fmtD(g.best.fecha))}</td></tr>`).join('')}</tbody></table></div>
+   <div class="card"><h3>Evolución</h3>${pbRows.filter(g=>g.l.filter(r=>r.estado==='OK').length>1).map(g=>`<p style="margin:6px 0 0"><strong>${esc(g.k.split('|')[0])}</strong></p><div class="fig" data-ev="${esc(g.k)}"><svg></svg></div>`).join('')||'<div class="empty">Hará falta más de un resultado en la misma prueba para ver la evolución.</div>'}</div>
+  </div>
+  <div class="card" style="margin-top:16px"><h3>Historial</h3>${resTable(s.res,pbs,false)}</div>`;
+  $('back').onclick=()=>{curSw=null;renderSwimmers()};
+  $('sw-detail').querySelectorAll('.fig').forEach(f=>{
+    const l=groups[f.dataset.ev].filter(r=>r.estado==='OK').sort((a,b)=>a.fecha.localeCompare(b.fecha)||(isFinal(a.fase)-isFinal(b.fase)));
+    const svg=f.querySelector('svg');
+    const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight,p=34,v=l.map(r=>secs(r.tiempo)),lo=Math.min(...v),hi=Math.max(...v),span=hi-lo||1;
+      const X=i=>p+(W-2*p)*(l.length>1?i/(l.length-1):.5),Y=t=>18+(H-48)*(t-lo)/span;
+      svg.innerHTML=`<polyline fill="none" stroke="var(--limeInk)" stroke-width="3" points="${l.map((r,i)=>X(i)+','+Y(v[i])).join(' ')}"/>`+l.map((r,i)=>`<circle cx="${X(i)}" cy="${Y(v[i])}" r="5" fill="var(--lime)" stroke="var(--ink)"/><text x="${X(i)}" y="${Y(v[i])-9}" text-anchor="middle" font-size="13" fill="currentColor">${esc(r.tiempo)}</text><text x="${X(i)}" y="${H-6}" text-anchor="middle" font-size="12" fill="var(--mute)">${esc(fmtD(r.fecha).slice(0,5))} ${isFinal(r.fase)?'F':'E'}</text>`).join('')};
+    new ResizeObserver(draw).observe(svg);
+  });
+}
+function resTable(list,pbs,showName=true){
+  if(!list.length) return '<div class="empty">No hay resultados con estos filtros.</div>';
+  const rows=[...list].sort((a,b)=>b.fecha.localeCompare(a.fecha)||a.prueba-b.prueba||isFinal(b.fase)-isFinal(a.fase));
+  return `<div><table class="stack"><thead><tr><th>Fecha</th>${showName?'<th>Nadador</th>':''}<th>Prueba</th><th>Fase</th><th class="r">Puesto</th><th class="r">Tiempo</th><th class="r">Puntos</th><th>Competición</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(fmtD(r.fecha))}</td>${showName?`<td><strong>${esc(swName(r))}</strong></td>`:''}<td>${esc(r.distancia+' '+r.estilo)} <span class="tag">${esc(r.clase)}</span></td><td>${esc(r.fase)}</td><td class="r">${r.puesto?esc(r.puesto)+'.º':''} ${medTag(medal(r))}</td><td class="r">${r.tiempo?`<strong>${esc(r.tiempo)}</strong>`:esc(stateTxt(r))}${pbs.has(DB.res.indexOf(r))?' <span class="tag pb">MM</span>':''}</td><td class="r">${esc(r.puntos??'')}</td><td class="note">${esc(comp(r.comp).nombre)}</td></tr>`).join('')}</tbody></table></div><p class="note"><span class="tag pb">MM</span> mejor marca personal en esa prueba y piscina · F final · E eliminatoria</p>`;
+}
+
+/* ---------- Resultados ---------- */
+function fillFilters(){
+  const keep=id=>$(id).value,opt=(id,arr,all)=>{const v=keep(id);$(id).innerHTML=`<option value="">${all}</option>`+arr.map(([k,t])=>`<option value="${esc(k)}">${esc(t)}</option>`).join('');$(id).value=v};
+  opt('f-sw',swimmers().map(s=>[s.k,s.name]),'Todos');
+  opt('f-est',[...new Set(DB.res.map(r=>r.estilo))].sort().map(e=>[e,e]),'Todos');
+  opt('f-dist',[...new Set(DB.res.map(r=>r.distancia))].sort((a,b)=>parseInt(a)-parseInt(b)).map(e=>[e,e]),'Todas');
+}
+let lastList=[];
+function renderResults(){
+  const pbs=pbSet(),v=id=>$(id).value;
+  lastList=DB.res.filter((r,i)=>(!v('f-sw')||swKey(r)===v('f-sw'))&&(!v('f-est')||r.estilo===v('f-est'))&&(!v('f-dist')||r.distancia===v('f-dist'))
+    &&(!v('f-fase')||(v('f-fase')==='final'?isFinal(r.fase):!isFinal(r.fase)))
+    &&(!v('f-med')||(v('f-med')==='any'?medal(r)>0:medal(r)===+v('f-med')))
+    &&(!v('f-from')||r.fecha>=v('f-from'))&&(!v('f-to')||r.fecha<=v('f-to'))&&(!$('f-pb').checked||pbs.has(i)));
+  const n=new Set(lastList.map(swKey)).size;
+  $('r-count').textContent=`${lastList.length} resultado${lastList.length===1?'':'s'} · ${n} nadador${n===1?'':'es'}`;
+  $('r-table').innerHTML=resTable(lastList,pbs);
+}
+document.querySelectorAll('#filters select,#filters input').forEach(e=>e.addEventListener('input',()=>{document.querySelectorAll('#presets .chip').forEach(c=>c.classList.remove('on'));renderResults()}));
+document.querySelectorAll('#presets .chip').forEach(b=>b.onclick=()=>{
+  ['f-sw','f-est','f-dist','f-fase','f-med','f-from','f-to'].forEach(id=>$(id).value='');$('f-pb').checked=false;
+  const p=b.dataset.p;if(p==='final')$('f-fase').value='final';if(p==='oro')$('f-med').value='1';if(p==='med')$('f-med').value='any';if(p==='pb')$('f-pb').checked=true;
+  document.querySelectorAll('#presets .chip').forEach(c=>c.classList.toggle('on',c===b&&p!==''));renderResults();
+});
+$('r-copy').onclick=async()=>{
+  const h=['fecha','nadador','clase','prueba','fase','puesto','estado','tiempo','puntos','competicion'];
+  const q=s=>`"${String(s??'').replace(/"/g,'""')}"`;
+  const csv=[h.join(';'),...lastList.map(r=>[fmtD(r.fecha),swName(r),r.clase,r.distancia+' '+r.estilo,r.fase,r.puesto,r.estado,r.tiempo,r.puntos,comp(r.comp).nombre].map(q).join(';'))].join('\n');
+  try{await navigator.clipboard.writeText(csv);$('r-copy').textContent='Copiado ✓'}catch(e){$('r-copy').textContent='No se pudo copiar'}
+  setTimeout(()=>$('r-copy').textContent='Copiar como CSV',2000);
+};
+
+/* ---------- Cargar acta ---------- */
+let pending=null;
+async function readPdf(file){
+  const out=$('u-out');out.innerHTML='<div class="msg">Leyendo el PDF…</div>';
+  try{
+    if(!window.pdfjsLib) throw new Error('No se ha podido cargar el lector de PDF.');
+    pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const doc=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
+    let lines=[];for(let p=1;p<=doc.numPages;p++){const c=await (await doc.getPage(p)).getTextContent();lines=lines.concat(pageToLines(c.items))}
+    const {meta,rows}=parseSplash(lines);
+    if(!rows.length) throw new Error('No he encontrado resultados. ¿Es un acta de Splash Meet Manager?');
+    const club=$('u-club').value.trim().toLowerCase();
+    const mine=rows.filter(r=>r.club.toLowerCase().includes(club)).map(r=>({...r,fecha:iso(r.fecha)}));
+    const known=new Set(DB.res.map(swKey)),pbs=pbSet(),bestOf={};
+    DB.res.forEach((r,i)=>{if(pbs.has(i))bestOf[swKey(r)+'#'+r.distancia+' '+r.estilo+'|'+(comp(r.comp).piscina||'')]=secs(r.tiempo)});
+    const sig=r=>[swKey(r),r.fecha,r.distancia,r.estilo,r.fase,r.tiempo,r.estado].join('|');
+    const have=new Set(DB.res.map(sig));
+    mine.forEach(r=>{r._dup=have.has(sig(r));r._new=!known.has(swKey(r));const b=bestOf[swKey(r)+'#'+r.distancia+' '+r.estilo+'|'+meta.piscina];r._pb=r.estado==='OK'&&!r._dup&&(b===undefined||secs(r.tiempo)<b)});
+    pending={meta,mine,total:rows.length};
+    const dates=[...new Set(mine.map(r=>r.fecha))].sort();
+    out.innerHTML=`<div class="card" style="margin-top:16px"><h3>${esc(meta.nombre)}</h3>
+      <p class="muted">Piscina ${esc(meta.piscina||'sin indicar')} · ${rows.length} resultados en el acta · <strong>${mine.length} del club</strong>${dates.length?' · '+esc(fmtD(dates[0]))+(dates.length>1?' a '+esc(fmtD(dates.at(-1))):''):''}</p>
+      ${mine.length?`<div><table class="stack"><thead><tr><th>Guardar</th><th>Nadador</th><th>Prueba</th><th>Fase</th><th class="r">Puesto</th><th class="r">Tiempo</th><th>Avisos</th></tr></thead><tbody>${mine.map((r,i)=>`<tr><td><input type="checkbox" data-i="${i}" ${r._dup?'':'checked'} style="width:22px;height:22px;min-height:auto"></td><td><strong>${esc(swName(r))}</strong></td><td>${esc(r.distancia+' '+r.estilo)} <span class="tag">${esc(r.clase)}</span></td><td>${esc(r.fase)}</td><td class="r">${r.puesto?esc(r.puesto)+'.º':''}</td><td class="r">${r.tiempo?esc(r.tiempo):esc(stateTxt(r))}</td><td>${r._dup?'<span class="tag dup">Ya registrado</span>':''}${r._new?'<span class="tag new">Nadador nuevo</span>':''}${r._pb?'<span class="tag pb">Mejor marca</span>':''}</td></tr>`).join('')}</tbody></table></div>
+      <div class="row" style="margin-top:14px"><button class="pri" id="u-save">Guardar resultados marcados</button><button id="u-cancel">Descartar</button></div>`:'<div class="empty">No aparece ningún nadador con ese nombre de club. Revisa cómo figura el club en el acta.</div>'}</div>`;
+    if(mine.length){$('u-save').onclick=commit;$('u-cancel').onclick=()=>{pending=null;out.innerHTML=''}}
+  }catch(e){out.innerHTML=`<div class="msg">⚠ ${esc(e.message||e)}</div>`}
+}
+function commit(){
+  const sel=[...document.querySelectorAll('#u-out input[type=checkbox]')].filter(c=>c.checked).map(c=>pending.mine[+c.dataset.i]);
+  if(!sel.length) return;
+  let c=DB.comps.find(x=>x.nombre===pending.meta.nombre);
+  if(!c){c={id:'c'+Date.now(),nombre:pending.meta.nombre,piscina:pending.meta.piscina,medallas:$('u-med').value};DB.comps.push(c)}
+  const pbN=sel.filter(r=>r._pb).length;
+  sel.forEach(({_dup,_new,_pb,...r})=>DB.res.push({...r,comp:c.id}));
+  save();pending=null;fillFilters();
+  $('u-out').innerHTML=`<div class="msg">✓ Guardados ${sel.length} resultados de ${esc(c.nombre)}${pbN?` · ${pbN} mejoras de marca`:''}. Ya aparecen en el panel, las fichas y las búsquedas.</div>`;
+}
+$('u-file').onchange=e=>{if(e.target.files[0])readPdf(e.target.files[0])};
+const dz=$('drop');
+dz.ondragover=e=>{e.preventDefault();dz.classList.add('hover')};dz.ondragleave=()=>dz.classList.remove('hover');
+dz.ondrop=e=>{e.preventDefault();dz.classList.remove('hover');const f=e.dataTransfer.files[0];if(f)readPdf(f)};
+let armed=false;
+$('reset').onclick=()=>{if(!armed){armed=true;$('reset').textContent='Pulsa otra vez para confirmar';setTimeout(()=>{armed=false;$('reset').textContent='Restaurar datos de ejemplo'},3000);return}
+  DB=fromSeed();save();armed=false;$('reset').textContent='Restaurar datos de ejemplo';fillFilters();route()};
+
+/* ---------- Navegación ---------- */
+const views=['panel','nadadores','resultados','cargar'];
+function route(){
+  const v=views.includes(location.hash.slice(1))?location.hash.slice(1):'panel';
+  views.forEach(x=>$('v-'+x).hidden=x!==v);
+  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));
+  if(v==='panel')renderPanel();if(v==='nadadores')renderSwimmers();if(v==='resultados')renderResults();
+}
+addEventListener('hashchange',route);
+fillFilters();route();
+}
+</script>
+</body>
+</html>
