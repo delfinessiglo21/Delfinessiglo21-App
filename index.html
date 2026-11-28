@@ -88,7 +88,7 @@ section[hidden]{display:none}
       <p class="note">Pruebas nadadas (eliminatorias y finales) en el periodo. En rojo, quien supera el aviso.</p>
     </div>
     <div class="card"><h3>Finalistas</h3><div id="finalistas"></div></div>
-    <div class="card"><h3>Mejores actuaciones por puntos</h3><div id="top"></div></div>
+    <div class="card"><h3>Actuaciones con puntos disponibles</h3><p class="note">Según las fuentes cargadas y su estado de revisión; cobertura parcial.</p><div id="top"></div></div>
     <div class="card"><h3>Medallero</h3><div id="medallero"></div></div>
   </div>
 </section>
@@ -236,7 +236,7 @@ const compIdentity=c=>[String(c.nombre).trim().toLocaleLowerCase('es'),c.piscina
 const resultIdentity=(r,c)=>[swKey(r),compIdentity(c),r.fecha,r.prueba,r.distancia,r.estilo,r.fase].join('|');
 const resultValue=r=>[r.tiempo,r.estado,r.puesto??'',r.puntos??'',r.clase??''].join('|');
 const csvCell=value=>{let s=String(value??'');if(/^[\s]*[=+@-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
-function makeCSV(rows){const h=['fecha','nadador','clase','prueba','fase','puesto','estado','tiempo','puntos','competicion','estado_fuente'];return [h.join(';'),...rows.map(r=>[fmtD(r.fecha),swName(r),r.clase,r.distancia+' '+r.estilo,r.fase,r.puesto,r.estado,r.tiempo,r.puntos,comp(r.comp).nombre,comp(r.comp).estado||'Ejemplo ficticio'].map(csvCell).join(';'))].join('\n')}
+function makeCSV(rows){const h=['fecha','nadador','clase','prueba','fase','puesto','estado','tiempo','puntos','competicion','estado_fuente'];return [h.join(';'),...rows.map(r=>[fmtD(r.fecha),swName(r),r.clase,r.distancia+' '+r.estilo,r.fase,r.puesto,r.estado,r.tiempo,r.puntos,comp(r.comp).nombre,r.estado_fuente||comp(r.comp).estado||'Ejemplo ficticio'].map(csvCell).join(';'))].join('\n')}
 function prepareRows(rows,meta){
   const seen=new Map(DB.res.map(r=>[resultIdentity(r,comp(r.comp)),resultValue(r)]));
   const known=new Set(DB.res.map(swKey));
@@ -245,6 +245,7 @@ function prepareRows(rows,meta){
 function validDate(s){if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const d=new Date(s+'T00:00:00Z');return Number.isFinite(d.valueOf())&&d.toISOString().slice(0,10)===s}
 function validateDataset(data){
   if(!data||data.schema_version!==1||!Array.isArray(data.comps)||!Array.isArray(data.res)||data.res.length>100000)throw new Error('Formato de archivo privado no compatible.');
+  if(data.meta?.version_orden!==undefined&&(!Number.isSafeInteger(data.meta.version_orden)||data.meta.version_orden<1))throw new Error('Orden de versión no válido.');
   const ids=new Set();
   for(const c of data.comps){if(!c||typeof c.id!=='string'||ids.has(c.id)||typeof c.nombre!=='string'||!['25m','50m'].includes(c.piscina)||!['final','no','explicitas'].includes(c.medallas))throw new Error('Competición no válida o duplicada.');ids.add(c.id)}
   const resultIds=new Set();
@@ -253,9 +254,32 @@ function validateDataset(data){
   for(const r of data.relays||[]){if(!ids.has(r.comp)||!validDate(r.fecha)||!Array.isArray(r.integrantes)||r.integrantes.length!==4||!r.integrantes.every(i=>typeof i.nombre==='string')||![0,1,2,3].includes(r.medalla)||!['OK','DSQ','DNF'].includes(r.estado))throw new Error('Relevo incompleto o no válido.')}
   return data;
 }
+function chooseDatasetVersion(stored,supplied){
+  if(!stored)return {data:supplied,action:'new'};
+  if(stored.meta?.dataset_id&&stored.meta.dataset_id===supplied.meta?.dataset_id)return {data:stored,action:'same'};
+  const previous=stored.meta?.version_orden||1,next=supplied.meta?.version_orden||1;
+  if(next<previous)return {data:stored,action:'older'};
+  if(next===previous)throw new Error('Dos conjuntos distintos tienen el mismo orden de versión. Hay que conciliarlos antes de sustituir datos.');
+  return {data:supplied,action:'update'};
+}
+function persistPrivateDataset(data,keepNewer=false){
+  validateDataset(data);
+  const raw=localStorage.getItem(PRIVATE_KEY),stored=raw?validateDataset(JSON.parse(raw)):null;
+  const choice=chooseDatasetVersion(stored,data);
+  if(choice.action==='older'&&!keepNewer)throw new Error('La versión guardada es más reciente. Se ha conservado y no se ha cargado el archivo antiguo.');
+  if(raw&&choice.action==='update'){
+    const base=PRIVATE_KEY+'-archivo-'+Date.now();let key=base,n=0;
+    while(localStorage.getItem(key)!==null)key=base+'-'+(++n);
+    localStorage.setItem(key,raw);
+    if(localStorage.getItem(key)!==raw)throw new Error('No se pudo conservar la versión anterior.');
+  }
+  const previous=DB,previousKey=storageKey;DB=choice.data;storageKey=PRIVATE_KEY;
+  if(!save()){DB=previous;storageKey=previousKey;throw new Error('No se pudo guardar. La copia anterior sigue disponible.');}
+  return choice.action;
+}
 let bootError='';
 if(typeof window!=='undefined'&&window.DELFINES_PRIVATE_DATA){
-  try{const supplied=validateDataset(window.DELFINES_PRIVATE_DATA);let stored=null;try{stored=JSON.parse(localStorage.getItem(PRIVATE_KEY))}catch(e){}DB=stored?.meta?.dataset_id===supplied.meta?.dataset_id?validateDataset(stored):supplied;storageKey=PRIVATE_KEY;if(!save())bootError='No se pudo guardar una copia persistente. El archivo original se conserva; descarga una copia de los cambios.'}catch(err){bootError='No se ha abierto el conjunto privado: '+err.message}
+  try{if(persistPrivateDataset(window.DELFINES_PRIVATE_DATA,true)==='older')bootError='Este archivo contiene una versión anterior. Se ha abierto la versión más reciente guardada en este navegador.'}catch(err){bootError='No se ha actualizado el conjunto privado: '+err.message}
 }
 
 function pbSet(){ // índice de resultados que son mejor marca del nadador en esa prueba y piscina
@@ -281,10 +305,10 @@ function renderPanel(){
   $('kpis').innerHTML=k.map(([n,t])=>`<div class="kpi"><div class="num">${n}</div><div>${t}</div></div>`).join('');
   if(!$('c-ref').value) $('c-ref').value=lastDate();
   renderCarga();
-  const fz={};finals.forEach(r=>{const k=swKey(r);(fz[k]=fz[k]||{n:swName(r),l:[]}).l.push(`${r.distancia} ${r.estilo.toLowerCase()} (${r.puesto?r.puesto+'.º':'puesto no publicado'})`)});
+  const fz={};finals.forEach(r=>{const k=swKey(r);(fz[k]=fz[k]||{n:swName(r),l:[]}).l.push(`${r.distancia} ${r.estilo.toLowerCase()} (${r.puesto?r.puesto+'.º':r.revision_clase==='pendiente_revision'?'puesto pendiente de revisión':'puesto no publicado'})`)});
   $('finalistas').innerHTML=Object.values(fz).length?`<table class="stack"><thead><tr><th>Nadador</th><th>Finales</th></tr></thead><tbody>${Object.values(fz).map(f=>`<tr><td><strong>${esc(f.n)}</strong></td><td>${f.l.map(esc).join('<br>')}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Nadie ha llegado a una final todavía.</div>';
   const top=res.filter(r=>r.puntos).sort((a,b)=>b.puntos-a.puntos).slice(0,6);
-  $('top').innerHTML=`<table class="stack"><thead><tr><th>Nadador</th><th>Prueba</th><th class="r">Tiempo</th><th class="r">Puntos</th></tr></thead><tbody>${top.map(r=>`<tr><td>${esc(swName(r))}</td><td>${esc(r.distancia+' '+r.estilo)} <span class="tag">${esc(r.clase)}</span></td><td class="r">${esc(r.tiempo)}</td><td class="r"><strong>${esc(r.puntos)}</strong></td></tr>`).join('')}</tbody></table>`;
+  $('top').innerHTML=`<table class="stack"><thead><tr><th>Nadador</th><th>Prueba</th><th class="r">Tiempo</th><th class="r">Puntos</th></tr></thead><tbody>${top.map(r=>`<tr><td>${esc(swName(r))}</td><td>${esc(r.distancia+' '+r.estilo)} <span class="tag">${esc(r.clase)}</span>${r.revision_clase==='pendiente_revision'?' <strong class="tag">Clase pendiente de revisión</strong>':''}</td><td class="r">${esc(r.tiempo)}</td><td class="r"><strong>${esc(r.puntos)}</strong></td></tr>`).join('')}</tbody></table>`;
   const mt={};meds.forEach(r=>{const k=swKey(r);(mt[k]=mt[k]||{n:swName(r),c:[0,0,0,0]}).c[medal(r)]++});
   const ml=Object.values(mt).sort((a,b)=>b.c[1]-a.c[1]||b.c[2]-a.c[2]||b.c[3]-a.c[3]);
   $('medallero').innerHTML=ml.length?`<table><thead><tr><th>Nadador</th><th class="r g">Oro</th><th class="r s">Plata</th><th class="r b">Bronce</th></tr></thead><tbody>${ml.map(m=>`<tr><td>${esc(m.n)}</td><td class="r">${m.c[1]}</td><td class="r">${m.c[2]}</td><td class="r">${m.c[3]}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No hay medallas acreditadas en los datos cargados.</div>';
@@ -337,7 +361,7 @@ function renderDetail(s,pbs){
 function resTable(list,pbs,showName=true){
   if(!list.length) return '<div class="empty">No hay resultados con estos filtros.</div>';
   const rows=[...list].sort((a,b)=>b.fecha.localeCompare(a.fecha)||a.prueba-b.prueba||isFinal(b.fase)-isFinal(a.fase));
-  return `<div><table class="stack"><thead><tr><th>Fecha</th>${showName?'<th>Nadador</th>':''}<th>Prueba</th><th>Fase</th><th class="r">Puesto</th><th class="r">Tiempo</th><th class="r">Puntos</th><th>Competición</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(fmtD(r.fecha))}</td>${showName?`<td><strong>${esc(swName(r))}</strong></td>`:''}<td>${esc(r.distancia+' '+r.estilo)} <span class="tag">${esc(r.clase)}</span></td><td>${esc(r.fase)}</td><td class="r">${r.puesto?esc(r.puesto)+'.º':''} ${medTag(medal(r))}</td><td class="r">${r.tiempo?`<strong>${esc(r.tiempo)}</strong>`:esc(stateTxt(r))}${pbs.has(DB.res.indexOf(r))?' <span class="tag pb">MM</span>':''}</td><td class="r">${esc(r.puntos??'')}</td><td class="note">${esc(comp(r.comp).nombre)}<br>${esc(comp(r.comp).estado||'Ejemplo ficticio')}${r.pagina?' · pág. '+esc(r.pagina):''}</td></tr>`).join('')}</tbody></table></div><p class="note"><span class="tag pb">MM</span> mejor marca en los datos cargados para esa prueba y piscina · F final · E eliminatoria</p>`;
+  return `<div><table class="stack"><thead><tr><th>Fecha</th>${showName?'<th>Nadador</th>':''}<th>Prueba</th><th>Fase</th><th class="r">Puesto</th><th class="r">Tiempo</th><th class="r">Puntos</th><th>Competición</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(fmtD(r.fecha))}</td>${showName?`<td><strong>${esc(swName(r))}</strong></td>`:''}<td>${esc(r.distancia+' '+r.estilo)} <span class="tag">${esc(r.clase)}</span>${r.revision_clase==='pendiente_revision'?' <strong class="tag">Clase pendiente de revisión</strong>':''}</td><td>${esc(r.fase)}</td><td class="r">${r.puesto?esc(r.puesto)+'.º':''} ${medTag(medal(r))}</td><td class="r">${r.tiempo?`<strong>${esc(r.tiempo)}</strong>`:esc(stateTxt(r))}${pbs.has(DB.res.indexOf(r))?' <span class="tag pb">MM</span>':''}</td><td class="r">${esc(r.puntos??'')}</td><td class="note">${esc(comp(r.comp).nombre)}<br>${esc(r.estado_fuente||comp(r.comp).estado||'Ejemplo ficticio')}${r.clasificacion_recibida?' · clasificación, pág. '+esc(r.clasificacion_recibida.pagina):r.pagina?' · mangas, pág. '+esc(r.pagina):''}</td></tr>`).join('')}</tbody></table></div><p class="note"><span class="tag pb">MM</span> mejor marca en los datos cargados para esa prueba y piscina · F final · E eliminatoria</p>`;
 }
 
 /* ---------- Resultados ---------- */
@@ -394,7 +418,7 @@ async function readPdf(file){
     const dates=[...new Set(mine.map(r=>r.fecha))].sort();
     out.innerHTML=`<div class="card" style="margin-top:16px"><h3>${esc(meta.nombre)}</h3>
       <p class="muted">Piscina ${esc(meta.piscina||'sin indicar')} · ${rows.length} resultados en el acta · <strong>${mine.length} del club</strong>${dates.length?' · '+esc(fmtD(dates[0]))+(dates.length>1?' a '+esc(fmtD(dates.at(-1))):''):''}</p>
-      ${mine.length?`<div><table class="stack"><thead><tr><th>Guardar</th><th>Nadador</th><th>Prueba</th><th>Fase</th><th class="r">Puesto</th><th class="r">Tiempo</th><th>Avisos</th></tr></thead><tbody>${mine.map((r,i)=>`<tr><td><input type="checkbox" data-i="${i}" ${r._dup||r._conflict?'disabled':'checked'} style="width:22px;height:22px;min-height:auto"></td><td><strong>${esc(swName(r))}</strong></td><td>${esc(r.distancia+' '+r.estilo)} <span class="tag">${esc(r.clase)}</span></td><td>${esc(r.fase)}</td><td class="r">${r.puesto?esc(r.puesto)+'.º':''}</td><td class="r">${r.tiempo?esc(r.tiempo):esc(stateTxt(r))}</td><td>${r._dup?'<span class="tag dup">Ya registrado</span>':''}${r._conflict?'<span class="tag dup">Corrección pendiente de conciliar</span>':''}${r._new?'<span class="tag new">Nadador nuevo</span>':''}${r._pb?'<span class="tag pb">Mejor marca</span>':''}</td></tr>`).join('')}</tbody></table></div>
+      ${mine.length?`<div><table class="stack"><thead><tr><th>Guardar</th><th>Nadador</th><th>Prueba</th><th>Fase</th><th class="r">Puesto</th><th class="r">Tiempo</th><th>Avisos</th></tr></thead><tbody>${mine.map((r,i)=>`<tr><td><input type="checkbox" data-i="${i}" ${r._dup||r._conflict?'disabled':'checked'} style="width:22px;height:22px;min-height:auto"></td><td><strong>${esc(swName(r))}</strong></td><td>${esc(r.distancia+' '+r.estilo)} <span class="tag">${esc(r.clase)}</span>${r.revision_clase==='pendiente_revision'?' <strong class="tag">Clase pendiente de revisión</strong>':''}</td><td>${esc(r.fase)}</td><td class="r">${r.puesto?esc(r.puesto)+'.º':''}</td><td class="r">${r.tiempo?esc(r.tiempo):esc(stateTxt(r))}</td><td>${r._dup?'<span class="tag dup">Ya registrado</span>':''}${r._conflict?'<span class="tag dup">Corrección pendiente de conciliar</span>':''}${r._new?'<span class="tag new">Nadador nuevo</span>':''}${r._pb?'<span class="tag pb">Mejor marca</span>':''}</td></tr>`).join('')}</tbody></table></div>
       <div class="row" style="margin-top:14px"><button class="pri" id="u-save">Guardar resultados marcados</button><button id="u-cancel">Descartar</button></div>`:'<div class="empty">No aparece ningún nadador con ese nombre de club. Revisa cómo figura el club en el acta.</div>'}</div>`;
     if(mine.length){$('u-save').onclick=commit;$('u-cancel').onclick=()=>{pending=null;out.innerHTML=''}}
   }catch(e){out.innerHTML=`<div class="msg">⚠ ${esc(e.message||e)}</div>`}
@@ -424,13 +448,13 @@ $('reset').onclick=()=>{if(!armed){armed=true;$('reset').textContent='Pulsa otra
 function renderDatasetInfo(){
   const meta=DB.meta||{};
   $('dataset-info').innerHTML=`<strong>${storageKey===PRIVATE_KEY?'Datos privados del club':'Demostración con datos ficticios'}</strong><p>${esc(meta.alcance||'Ejemplo ficticio para probar la aplicación.')}</p><p class="note">${esc(meta.estado||'Sin resultados reales.')} · Copia local de este navegador.</p>`;
+  if(meta.version_orden)$('dataset-info').innerHTML+=`<p><strong>Versión vigente: ${esc(meta.version_orden)}</strong> · ${esc(meta.version_descripcion||meta.fecha_preparacion||'')}</p>`;
+  if(meta.fuentes_vigentes_por_alcance)$('dataset-info').innerHTML+=`<ul>${meta.fuentes_vigentes_por_alcance.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`;
   if(bootError)$('dataset-info').innerHTML+=`<p class="msg">${esc(bootError)}</p>`;
   if(DB.comps.length)$('dataset-info').innerHTML+=`<details><summary>Fuentes y estado de las competiciones</summary>${DB.comps.map(c=>`<p><strong>${esc(c.nombre)}</strong> · ${esc(c.piscina)} · ${esc(c.estado||'Ejemplo ficticio')}<br>${esc(c.archivo||'')}${c.sha256?'<br>SHA-256: '+esc(c.sha256):''}</p>`).join('')}</details>`;
 }
 function installPrivateDataset(data){
-  validateDataset(data);
-  const prev=DB,prevKey=storageKey;DB=data;storageKey=PRIVATE_KEY;
-  if(!save()){DB=prev;storageKey=prevKey;throw new Error('No se pudo guardar. La copia anterior sigue disponible.');}
+  persistPrivateDataset(data);
   curSw=null;$('c-ref').value='';fillFilters();route();
 }
 let pendingDataset=null;

@@ -6,7 +6,7 @@ const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
 const start=html.indexOf('function pageToLines');
 const end=html.indexOf('/* ---------- Panel');
 const context=vm.createContext({localStorage:{getItem:()=>null,setItem:()=>{}},module:{exports:{}}});
-vm.runInContext(html.slice(start,end)+'\nglobalThis.api={parseSplash,pageToLines,pbSet,medal,secs,swimmers,fromSeed,evKey,prepareRows,validateDataset,validDate,csvCell,makeCSV,save,swum,getDB:()=>DB,setDB:v=>DB=v};',context);
+vm.runInContext(html.slice(start,end)+'\nglobalThis.api={parseSplash,pageToLines,pbSet,medal,secs,swimmers,fromSeed,evKey,prepareRows,validateDataset,validDate,csvCell,makeCSV,save,swum,chooseDatasetVersion,persistPrivateDataset,getDB:()=>DB,setDB:v=>DB=v};',context);
 const a=context.api;
 const db=a.fromSeed();
 let passed=0,failed=0;
@@ -44,6 +44,32 @@ test('rechaza puntos no numéricos',()=>{const d=valid();d.res[0].puntos='<b>no<
 test('sin fuente explícita el primer puesto no se convierte en medalla',()=>{use([row({fase:'Final',puesto:1})],[{...db.comps[0],medallas:'explicitas'}]);assert.equal(a.medal(a.getDB().res[0]),0)});
 test('CSV mantiene encabezado y una fila por resultado',()=>{use(db.res);assert.equal(a.makeCSV(db.res).split('\n').length,7);assert.match(a.makeCSV(db.res),/estado_fuente/)});
 test('CSV neutraliza fórmulas y escapa comillas',()=>{assert.equal(a.csvCell('=1+1'),'"\'=1+1"');assert.equal(a.csvCell('A"B'),'"A""B"')});
+const version=(n,id='v'+n)=>({...valid(),meta:{version_orden:n,dataset_id:id}});
+test('selección: versión nueva prevalece sobre caché antigua',()=>assert.equal(a.chooseDatasetVersion(version(1),version(2)).action,'update'));
+test('selección: archivo antiguo no rebaja versión guardada',()=>assert.equal(a.chooseDatasetVersion(version(2),version(1)).action,'older'));
+test('selección: misma versión conserva cambios guardados',()=>{const old=version(2);assert.equal(a.chooseDatasetVersion(old,version(2)).data,old)});
+test('selección: igual orden distinto contenido exige conciliación',()=>assert.throws(()=>a.chooseDatasetVersion(version(2),version(2,'otro')),/conciliar/));
+test('rechaza orden de versión ambiguo',()=>assert.throws(()=>a.validateDataset(version('2')),/versión/));
+test('actualización archiva copia anterior antes de guardar nueva',()=>{
+ const store=new Map([['delfines-club-privado-v1',JSON.stringify(version(1))]]);
+ context.localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)};
+ assert.equal(a.persistPrivateDataset(version(2)),'update');
+ assert.equal(JSON.parse(store.get('delfines-club-privado-v1')).meta.version_orden,2);
+ assert.equal([...store].filter(([k,v])=>k.includes('-archivo-')&&JSON.parse(v).meta.version_orden===1).length,1);
+ assert.throws(()=>a.persistPrivateDataset(version(1)),/más reciente/);
+ assert.equal(JSON.parse(store.get('delfines-club-privado-v1')).meta.version_orden,2);
+});
+test('fallo al archivar impide sustituir copia anterior',()=>{
+ const old=JSON.stringify(version(1));context.localStorage={getItem:k=>k==='delfines-club-privado-v1'?old:null,setItem:()=>{throw Error('cuota')}};
+ const before=a.getDB();assert.throws(()=>a.persistPrivateDataset(version(2)),/cuota/);assert.equal(a.getDB(),before);
+});
+function boot(stored,supplied){
+ const store=new Map([['delfines-club-privado-v1',JSON.stringify(stored)],['delfines-activo','delfines-club-privado-v1']]);
+ const scope=vm.createContext({window:{DELFINES_PRIVATE_DATA:supplied},module:{exports:{}},localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)}});
+ vm.runInContext(html.slice(start,end)+';globalThis.loaded=DB;globalThis.message=bootError;',scope);return {scope,store};
+}
+test('arranque privado aplica revisión nueva sobre copia anterior',()=>{const {scope,store}=boot(version(1),version(2));assert.equal(scope.loaded.meta.version_orden,2);assert.equal([...store.keys()].filter(k=>k.includes('-archivo-')).length,1)});
+test('arranque de archivo antiguo conserva revisión nueva y avisa',()=>{const {scope}=boot(version(2),version(1));assert.equal(scope.loaded.meta.version_orden,2);assert.match(scope.message,/anterior/)});
 test('error de almacenamiento no se presenta como guardado correcto',()=>{context.localStorage.setItem=()=>{throw Error('cuota')};assert.equal(a.save(),false)});
 if(process.argv.includes('--fixtures')){
   const dest=path.resolve(__dirname,'.test-output');fs.mkdirSync(dest,{recursive:true});

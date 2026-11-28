@@ -14,8 +14,8 @@ En «Cargar acta» se puede seleccionar un JSON conciliado, revisar su alcance y
 - Cada navegador y origen tienen su almacenamiento: no hay sincronización entre equipos, autenticación o base compartida. No es una aplicación de producción multiusuario.
 - El archivo privado de OneDrive está separado. Cambiar la copia del navegador no modifica ese archivo automáticamente.
 - El repositorio nunca debe contener resultados reales, expedientes, credenciales o copias privadas. Las ediciones locales con datos precargados permanecen fuera de este repositorio.
-- Se admite un arranque mediante `window.DELFINES_PRIVATE_DATA`, reservado a ediciones privadas generadas fuera de GitHub. Su identificador permite conservar los cambios guardados del mismo conjunto.
-- Las mejores marcas se refieren solo a los datos cargados, con piscinas separadas. Los resultados provisionales conservan su estado; no se inventan puestos o puntos ausentes.
+- Se admite un arranque mediante `window.DELFINES_PRIVATE_DATA`, reservado a ediciones privadas generadas fuera de GitHub. Su identificador conserva los cambios guardados del mismo conjunto. `meta.version_orden` identifica revisiones conciliadas: una nueva archiva la copia anterior del navegador antes de guardarse; una antigua no sustituye una más reciente. Igual orden con distinto identificador exige conciliación. El archivo privado conserva además sus versiones anteriores fuera del repositorio.
+- Las mejores marcas se refieren solo a los datos cargados, con piscinas separadas. La interfaz muestra la versión vigente, el alcance de cada fuente y las clases pendientes. Los resultados provisionales conservan su estado; no se inventan puestos o puntos ausentes.
 - Podios de equipo y medallas individuales son unidades separadas. Los conjuntos del club usan medallas explícitas; los ejemplos pueden simular reglas de final.
 
 ## Lector PDF experimental
@@ -24,7 +24,7 @@ Solo formato Splash compatible; no importa relevos. Bloquea repeticiones exactas
 
 ## Pruebas
 
-`node test.cjs`: 30 comprobaciones sobre marcas, estados, fechas, medallas, duplicados, correcciones, JSON, CSV y errores de almacenamiento.
+`node test.cjs`: 39 comprobaciones sobre marcas, estados, fechas, medallas, duplicados, correcciones, JSON, CSV y errores de almacenamiento.
 
 Prueba de lectura real de PDF con datos ficticios:
 
