@@ -46,7 +46,7 @@ test('CSV mantiene encabezado y una fila por resultado',()=>{use(db.res);assert.
 test('CSV neutraliza fórmulas y escapa comillas',()=>{assert.equal(a.csvCell('=1+1'),'"\'=1+1"');assert.equal(a.csvCell('A"B'),'"A""B"')});
 test('error de almacenamiento no se presenta como guardado correcto',()=>{context.localStorage.setItem=()=>{throw Error('cuota')};assert.equal(a.save(),false)});
 if(process.argv.includes('--fixtures')){
-  const dest=path.resolve(__dirname,'../../qa_app');fs.mkdirSync(dest,{recursive:true});
+  const dest=path.resolve(__dirname,'.test-output');fs.mkdirSync(dest,{recursive:true});
   fs.writeFileSync(path.join(dest,'datos-ficticios.json'),JSON.stringify(valid(),null,2));
   fs.writeFileSync(path.join(dest,'datos-invalidos.json'),'{"schema_version":99}');
 }

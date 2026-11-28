@@ -11,3 +11,4 @@ originales/
 datos-privados*
 *.private.json
 qa_app/
+.test-output/

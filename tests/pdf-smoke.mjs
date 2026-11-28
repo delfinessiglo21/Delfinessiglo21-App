@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 const here=path.dirname(fileURLToPath(import.meta.url));
 const pdfjs=await import(pathToFileURL(path.resolve(process.argv[2])).href);
-const fixtures=path.resolve(process.argv[3]||path.join(here,'../../../qa_app'));
+const fixtures=path.resolve(process.argv[3]||path.join(here,'../.test-output'));
 const source=fs.readFileSync(path.join(here,'../index.html'),'utf8');
 const context=vm.createContext({localStorage:{getItem:()=>null,setItem:()=>{}},module:{exports:{}}});
 vm.runInContext(source.slice(source.indexOf('function pageToLines'),source.indexOf('/* ---------- Panel'))+'\nglobalThis.api={pageToLines,parseSplash,prepareRows,setDB:v=>DB=v};',context);

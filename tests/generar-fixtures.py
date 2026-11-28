@@ -1,7 +1,8 @@
 """Genera exclusivamente documentos ficticios fuera del repositorio."""
 from pathlib import Path
 from reportlab.pdfgen import canvas
-out = Path(__file__).resolve().parents[3] / 'qa_app'
+import sys
+out = Path(sys.argv[1]).resolve() if len(sys.argv)>1 else Path(__file__).resolve().parents[1] / '.test-output'
 out.mkdir(exist_ok=True)
 base = ['ACTA FICTICIA DE PRUEBA', 'Piscina de 50 m', 'Sesión - 1 18/01/2026',
         'Prueba 1  Masc., 50m Libre  Absoluta', 'Resultados Final',
