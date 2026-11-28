@@ -1,19 +1,36 @@
 # Delfines · Resultados
 
-Base local de pruebas preparada el 28/11/2026 a partir del HTML aportado por el usuario. No está publicada ni conectada a servicios.
+Aplicación experimental. Repositorio privado: `delfinessiglo21/Delfinessiglo21-App`.
 
-## Abrir
+## Uso
 
-Abrir `index.html` en un navegador.
+Abrir `index.html` o servir esta carpeta con un servidor estático. La base del repositorio contiene solo ejemplos ficticios. Necesita conexión para PDF.js y Google Fonts, pero no envía los archivos o resultados a un servidor de datos.
 
-## Estado
+En «Cargar acta» se puede seleccionar un JSON conciliado, revisar su alcance y confirmar la carga. «Descargar copia JSON» conserva el conjunto abierto; «Descargar CSV» exporta los resultados filtrados. Las copias pueden contener datos personales y deben guardarse en el archivo privado autorizado.
 
-Panel y resultados guardados solo en este navegador. Datos iniciales completamente ficticios; no son resultados de Delfines. La clave de almacenamiento se ha separado de la del ejemplo original. No hay autenticación ni base compartida. Lector específico de PDF Splash, sin relevos. Dependencias externas: PDF.js y Google Fonts, requieren conexión. No importar datos personales en una demostración compartida.
+## Almacenamiento y límites
 
-## GitHub
+- Datos privados y demostración usan claves diferentes de localStorage. Volver a la demostración conserva la copia privada, recuperable con «Abrir datos del club guardados».
+- Cada navegador y origen tienen su almacenamiento: no hay sincronización entre equipos, autenticación o base compartida. No es una aplicación de producción multiusuario.
+- El archivo privado de OneDrive está separado. Cambiar la copia del navegador no modifica ese archivo automáticamente.
+- El repositorio nunca debe contener resultados reales, expedientes, credenciales o copias privadas. Las ediciones locales con datos precargados permanecen fuera de este repositorio.
+- Se admite un arranque mediante `window.DELFINES_PRIVATE_DATA`, reservado a ediciones privadas generadas fuera de GitHub. Su identificador permite conservar los cambios guardados del mismo conjunto.
+- Las mejores marcas se refieren solo a los datos cargados, con piscinas separadas. Los resultados provisionales conservan su estado; no se inventan puestos o puntos ausentes.
+- Podios de equipo y medallas individuales son unidades separadas. Los conjuntos del club usan medallas explícitas; los ejemplos pueden simular reglas de final.
 
-Repositorio privado: `delfinessiglo21/Delfinessiglo21-App`, actualmente bajo la cuenta del club. La carpeta contiene solo la base de código; no subir la carpeta general del brain. Repositorio remoto privado creado por el usuario; cuenta delfinessiglo21 conectada. La licencia y los permisos de redistribución del código aportado deben aclararse antes de hacerlo público.
+## Lector PDF experimental
 
-## Verificación
+Solo formato Splash compatible; no importa relevos. Bloquea repeticiones exactas y marca las correcciones para conciliación. Fecha y piscina obligatorias. El lector se usa en demostración; el conjunto privado se actualiza mediante JSON conciliado para evitar uniones incorrectas de identidades.
 
-Scripts revisados sintácticamente con Node. No se ha realizado todavía una prueba funcional en navegador ni validación de importaciones o cálculos.
+## Pruebas
+
+`node test.cjs`: 30 comprobaciones sobre marcas, estados, fechas, medallas, duplicados, correcciones, JSON, CSV y errores de almacenamiento.
+
+Prueba de lectura real de PDF con datos ficticios:
+
+1. `python tests/generar-fixtures.py` (requiere ReportLab).
+2. `node tests/pdf-smoke.mjs RUTA_A_PDFJS/legacy/build/pdf.mjs RUTA_A_QA_APP`.
+
+Comprobados en navegador: panel, fichas, filtros, gráfico, móvil, descarga CSV y persistencia/recuperación del conjunto privado. El selector automatizado de archivos no pudo completarse; ese recorrido íntegro en navegador queda pendiente. La prueba PDF usa PDF.js del runtime y no certifica todos los formatos federativos ni la versión CDN de la interfaz.
+
+Sin publicación, servicios de pago o base compartida. Autoría/licencia del material aportado pendientes de aclarar antes de hacerlo público.

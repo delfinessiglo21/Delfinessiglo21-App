@@ -8,3 +8,6 @@ originales/
 *.xlsx
 *.csv
 *.zip
+datos-privados*
+*.private.json
+qa_app/
